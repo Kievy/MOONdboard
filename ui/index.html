@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MOONdboard</title>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <!-- Canvas infinito -->
+  <main id="canvas" class="canvas" data-tool="select">
+    <div id="world" class="world">
+      <svg id="draft" class="draft" width="1" height="1"><path></path></svg>
+    </div>
+    <div id="selection-layer" class="selection-layer"></div>
+    <div id="marquee" class="marquee" hidden></div>
+  </main>
+
+  <!-- Estado vazio -->
+  <section id="empty-state" class="empty-state" hidden>
+    <div class="empty-mark"><i data-icon="moon-stars" data-size="32"></i></div>
+    <h1>Comece seu moodboard</h1>
+    <p>Arraste arquivos para cá, cole um print ou escolha uma ferramenta.</p>
+    <div class="empty-hints">
+      <span class="hint"><i data-icon="gallery-import" data-size="16"></i>Arrastar e soltar</span>
+      <span class="hint"><i data-icon="clipboard" data-size="16"></i>Colar <kbd>Ctrl</kbd><kbd>V</kbd></span>
+      <span class="hint"><i data-icon="pen" data-size="16"></i>Desenhar <kbd>P</kbd></span>
+    </div>
+    <div class="empty-actions">
+      <button class="btn btn-primary" data-cmd="add-media"><i data-icon="gallery-add" data-size="16"></i>Adicionar mídia</button>
+      <button class="btn" data-cmd="open"><i data-icon="folder4" data-size="16"></i>Abrir quadro</button>
+    </div>
+    <div id="empty-recent" class="empty-recent"></div>
+  </section>
+
+  <!-- Barra superior -->
+  <header class="topbar">
+    <div class="panel title-panel" data-drag>
+      <div class="traffic" role="group" aria-label="Controles da janela">
+        <button class="light close" data-win="close" title="Fechar" aria-label="Fechar">
+          <svg viewBox="0 0 12 12"><path d="M3.5 3.5l5 5M8.5 3.5l-5 5"/></svg>
+        </button>
+        <button class="light min" data-win="minimize" title="Minimizar" aria-label="Minimizar">
+          <svg viewBox="0 0 12 12"><path d="M3 6h6"/></svg>
+        </button>
+        <button class="light max" data-win="maximize" title="Maximizar" aria-label="Maximizar">
+          <svg viewBox="0 0 12 12"><path d="M6 3v6M3 6h6"/></svg>
+        </button>
+      </div>
+      <span class="divider"></span>
+      <button class="icon-btn brand-btn" data-cmd="menu" title="Menu">
+        <i data-icon="moon" data-filled></i>
+      </button>
+      <span class="brand">MOONdboard</span>
+      <span class="divider"></span>
+      <input id="board-title" class="title-input" value="Sem título" spellcheck="false" aria-label="Nome do quadro">
+      <span id="dirty-dot" class="dirty-dot" title="Alterações não salvas" hidden></span>
+    </div>
+
+    <div class="drag-space" data-drag title=""></div>
+
+    <div class="panel actions-panel" data-drag>
+      <button class="icon-btn" data-cmd="undo" title="Desfazer (Ctrl Z)"><i data-icon="undo"></i></button>
+      <button class="icon-btn" data-cmd="redo" title="Refazer (Ctrl Shift Z)"><i data-icon="redo"></i></button>
+      <span class="divider"></span>
+      <button class="icon-btn" data-cmd="theme" title="Tema claro/escuro"><i data-icon="moon" id="theme-icon"></i></button>
+      <button class="icon-btn" data-cmd="open" title="Abrir (Ctrl O)"><i data-icon="folder4"></i></button>
+      <button class="btn btn-primary" data-cmd="save" title="Salvar (Ctrl S)"><i data-icon="save" data-size="16"></i>Salvar</button>
+    </div>
+  </header>
+
+  <!-- Ferramentas -->
+  <nav id="toolbar" class="panel toolbar" aria-label="Ferramentas">
+    <button class="icon-btn" data-tool="select" title="Selecionar (V)"><i data-icon="cursor"></i></button>
+    <button class="icon-btn" data-tool="hand" title="Mover tela (H · segure Espaço)"><i data-icon="hand"></i></button>
+    <span class="divider h"></span>
+    <button class="icon-btn" data-tool="text" title="Texto (T)"><i data-icon="text"></i></button>
+    <button class="icon-btn" data-tool="note" title="Nota adesiva (N)"><i data-icon="stickynote"></i></button>
+    <button class="icon-btn" data-tool="pen" title="Desenhar (P)"><i data-icon="pen"></i></button>
+    <button class="icon-btn" data-tool="eraser" title="Borracha (E)"><i data-icon="eraser"></i></button>
+    <button class="icon-btn" data-tool="shape" title="Forma (R)"><i data-icon="shapes"></i></button>
+    <button class="icon-btn" data-tool="arrow" title="Seta (A)"><i data-icon="arrow-up-right"></i></button>
+    <span class="divider h"></span>
+    <button class="icon-btn" data-cmd="add-media" title="Foto, GIF, vídeo, áudio… (I)"><i data-icon="gallery-add"></i></button>
+    <button class="icon-btn" data-cmd="add-link" title="Link (L)"><i data-icon="link"></i></button>
+    <button class="icon-btn" data-tool="swatch" title="Amostra de cor (C)"><i data-icon="palette"></i></button>
+  </nav>
+
+  <!-- Opções da ferramenta ativa (caneta, nota, forma) -->
+  <div id="tool-tray" class="panel tool-tray" hidden></div>
+
+  <!-- Barra de contexto da seleção -->
+  <div id="context-bar" class="panel context-bar" hidden></div>
+
+  <!-- Zoom -->
+  <div class="panel zoom-panel">
+    <button class="icon-btn" data-cmd="zoom-out" title="Diminuir zoom (Ctrl −)"><i data-icon="minus"></i></button>
+    <button class="zoom-label" data-cmd="zoom-reset" title="Zoom 100% (Ctrl 0)" id="zoom-label">100%</button>
+    <button class="icon-btn" data-cmd="zoom-in" title="Aumentar zoom (Ctrl +)"><i data-icon="plus"></i></button>
+    <span class="divider"></span>
+    <button class="icon-btn" data-cmd="zoom-fit" title="Ajustar à tela (Ctrl 1)"><i data-icon="maximize"></i></button>
+  </div>
+
+  <div id="menu" class="menu" hidden></div>
+  <div id="popover" class="popover panel" hidden></div>
+  <div id="drop-overlay" class="drop-overlay" hidden>
+    <div class="drop-card"><i data-icon="gallery-import" data-size="32"></i><span>Solte para adicionar ao quadro</span></div>
+  </div>
+  <div id="modal" class="modal-backdrop" hidden></div>
+  <div id="toast" class="toast" hidden></div>
+</body>
+</html>
