@@ -96,11 +96,13 @@
   <!-- Zoom -->
   <div class="panel zoom-panel">
     <button class="icon-btn" data-cmd="zoom-out" title="Diminuir zoom (Ctrl −)"><i data-icon="minus"></i></button>
-    <button class="zoom-label" data-cmd="zoom-reset" title="Zoom 100% (Ctrl 0)" id="zoom-label">100%</button>
+    <button class="zoom-label" data-cmd="zoom-reset" title="Zoom 100%" id="zoom-label">100%</button>
     <button class="icon-btn" data-cmd="zoom-in" title="Aumentar zoom (Ctrl +)"><i data-icon="plus"></i></button>
     <span class="divider"></span>
+    <button class="icon-btn" data-cmd="zoom-origin" title="Voltar à origem 0,0 (Ctrl 0)"><i data-icon="gps"></i></button>
     <button class="icon-btn" data-cmd="zoom-fit" title="Ajustar à tela (Ctrl 1)"><i data-icon="maximize"></i></button>
   </div>
+  <button id="back-pill" class="panel back-pill" data-cmd="zoom-fit" hidden><i data-icon="maximize" data-size="16"></i><span>Voltar ao conteúdo</span></button>
 
   <div id="menu" class="menu" hidden></div>
   <div id="popover" class="popover panel" hidden></div>

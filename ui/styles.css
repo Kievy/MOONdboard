@@ -432,6 +432,89 @@ kbd {
   cursor: pointer;
 }
 .zoom-label:hover { background: var(--hover); }
+.popover.align-pop { grid-template-columns: repeat(4, var(--control)); }
+
+/* Seletor de fonte */
+.context-bar .font-btn {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 500;
+}
+.popover.font-pop {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  width: 280px;
+}
+.font-search {
+  height: var(--control-sm);
+  padding: 0 var(--s1);
+  border: 0;
+  border-radius: var(--r1);
+  background: var(--pressed);
+  color: var(--text);
+  font: 400 13px/16px var(--font);
+  outline: none;
+}
+.font-search:focus { box-shadow: 0 0 0 2px var(--accent); }
+.font-search::placeholder { color: var(--text-3); }
+.font-list {
+  display: flex;
+  flex-direction: column;
+  max-height: 320px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.font-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s1);
+  flex: none;
+  height: var(--control);
+  padding: 0 var(--s1);
+  border: 0;
+  border-radius: var(--r1);
+  background: transparent;
+  color: var(--text);
+  font-size: 16px;
+  text-align: left;
+  cursor: pointer;
+}
+.font-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.font-row svg { flex: none; color: var(--accent); }
+.font-row:hover { background: var(--hover); }
+.font-row.on { color: var(--accent); }
+.font-group {
+  padding: var(--s1) var(--s1) var(--s-half);
+  color: var(--text-2);
+  font: 600 11px/16px var(--font);
+  letter-spacing: .02em;
+  text-transform: uppercase;
+}
+.font-empty { padding: var(--s1); color: var(--text-2); font: 400 13px/16px var(--font); }
+.popover .icon-btn:disabled { opacity: .32; pointer-events: none; }
+.back-pill {
+  position: fixed;
+  left: 50%;
+  bottom: var(--s2);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+  height: var(--control);
+  padding: 0 var(--s2);
+  border: 0;
+  color: var(--text);
+  font: 500 13px/16px var(--font);
+  cursor: pointer;
+  z-index: 20;
+  animation: rise 200ms var(--ease);
+}
+.back-pill:hover { background: var(--hover); }
 
 /* ==========================================================================
    Canvas
@@ -655,6 +738,7 @@ kbd {
 }
 .handle[data-handle="nw"], .handle[data-handle="se"] { cursor: nwse-resize; }
 .handle[data-handle="ne"], .handle[data-handle="sw"] { cursor: nesw-resize; }
+.handle[data-handle="e"], .handle[data-handle="w"] { cursor: ew-resize; }
 .handle[data-handle="p0"], .handle[data-handle="p1"] { cursor: move; }
 
 .marquee {

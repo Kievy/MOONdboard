@@ -12,8 +12,8 @@ const SWATCH_SEQ = ['#F4CE3C', '#FF9F45', '#0B0B3B', '#1F8A4C', '#E9E9E9', '#E45
 const PALETTES = { ink: INK, note: NOTE_COLORS, fill: FILL_COLORS };
 const PEN_WIDTHS = [2, 4, 8, 16];
 const FONTS = { sans: 'var(--font)', serif: 'var(--font-serif)', mono: 'var(--font-mono)' };
-const FONT_ORDER = ['sans', 'serif', 'mono'];
-const FONT_LABEL = { sans: 'Aa', serif: 'Ag', mono: '{}' };
+const FONT_PRESETS = [['sans', 'Padrão'], ['serif', 'Serifada'], ['mono', 'Monoespaçada']];
+const FONT_NAME = Object.fromEntries(FONT_PRESETS);
 const SHAPES = ['rect', 'ellipse', 'triangle'];
 const CLIP_MARK = 'moondboard/items:';
 const HISTORY_LIMIT = 100;
@@ -30,6 +30,9 @@ const uid = () => (crypto.randomUUID ? crypto.randomUUID().replace(/-/g, '').sli
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const colorCss = (c) => (c === 'ink' || !c ? 'var(--ink)' : c);
 const isTyping = (t) => !!t && (t.isContentEditable || t.tagName === 'INPUT' || t.tagName === 'TEXTAREA');
+/** `font` é um estilo (sans/serif/mono) ou o nome de uma fonte instalada. */
+const fontCss = (font) => FONTS[font] || (font ? `'${String(font).replace(/['\\]/g, '')}', var(--font)` : FONTS.sans);
+const fontName = (font) => FONT_NAME[font] || font || FONT_NAME.sans;
 const fileStem = (p) => p.split(/[\\/]/).pop().replace(/\.moond$/i, '');
 
 export function icon(name, { filled = false, size = 24 } = {}) {
@@ -63,6 +66,7 @@ const emptyRecent = $('#empty-recent');
 const titleInput = $('#board-title');
 const dirtyDot = $('#dirty-dot');
 const zoomLabel = $('#zoom-label');
+const backPill = $('#back-pill');
 
 /* ==========================================================================
    Estado
@@ -195,20 +199,58 @@ function toScreen(x, y) {
 function viewCenter() {
   return toWorld(canvasRect.left + canvasRect.width / 2, canvasRect.top + canvasRect.height / 2);
 }
+const ZOOM_MIN = 0.05;
+const ZOOM_MAX = 8;
+
+/** Garante um viewport válido (zoom positivo e números finitos). */
+function sanitizeViewport(v) {
+  v.zoom = Number.isFinite(v.zoom) && v.zoom > 0 ? clamp(v.zoom, ZOOM_MIN, ZOOM_MAX) : 1;
+  if (!Number.isFinite(v.x)) v.x = canvasRect.width / 2;
+  if (!Number.isFinite(v.y)) v.y = canvasRect.height / 2;
+}
+
 function applyViewport() {
   const v = vp();
+  sanitizeViewport(v);
   world.style.transform = `translate(${v.x}px, ${v.y}px) scale(${v.zoom})`;
+  // Espaçamento dos pontos do fundo entre 16 e 64px em qualquer zoom.
   let g = 24 * v.zoom;
-  while (g < 16) g *= 2;
-  while (g > 64) g /= 2;
+  for (let i = 0; g < 16 && i < 16; i++) g *= 2;
+  for (let i = 0; g > 64 && i < 16; i++) g /= 2;
   canvas.style.backgroundSize = `${g}px ${g}px`;
   canvas.style.backgroundPosition = `${v.x}px ${v.y}px`;
   zoomLabel.textContent = `${Math.round(v.zoom * 100)}%`;
   renderSelection();
+  scheduleLostCheck();
+}
+
+/** Volta para o ponto inicial do quadro: eixo (0,0) no centro, zoom 100%. */
+function goToOrigin() {
+  animateTo({ zoom: 1, x: canvasRect.width / 2, y: canvasRect.height / 2 });
+}
+
+/** Mostra "Voltar ao conteúdo" quando nenhum item está visível na tela. */
+let lostTimer = 0;
+function scheduleLostCheck() {
+  clearTimeout(lostTimer);
+  lostTimer = setTimeout(updateLostPill, 120);
+}
+function updateLostPill() {
+  const list = items();
+  let lost = list.length > 0;
+  if (lost) {
+    const a = toWorld(canvasRect.left, canvasRect.top);
+    const b = toWorld(canvasRect.right, canvasRect.bottom);
+    lost = !list.some((it) => {
+      const r = itemBounds(it);
+      return r.x < b.x && r.x + r.w > a.x && r.y < b.y && r.y + r.h > a.y;
+    });
+  }
+  backPill.hidden = !lost;
 }
 function zoomAt(factor, sx, sy) {
   const v = vp();
-  const nz = clamp(v.zoom * factor, 0.05, 8);
+  const nz = clamp(v.zoom * factor, ZOOM_MIN, ZOOM_MAX);
   const k = nz / v.zoom;
   v.x = sx - (sx - v.x) * k;
   v.y = sy - (sy - v.y) * k;
@@ -222,7 +264,9 @@ function animateTo(target) {
   const t0 = performance.now();
   cancelAnimationFrame(animRaf);
   const step = (now) => {
-    const k = Math.min(1, (now - t0) / 240);
+    // O timestamp do rAF pode ser um pouco anterior a t0: sem o clamp, k < 0
+    // faz a curva "voltar" e, perto de 5%, o zoom ficava negativo (travava).
+    const k = clamp((now - t0) / 240, 0, 1);
     const e = 1 - Math.pow(1 - k, 3);
     v.x = from.x + (target.x - from.x) * e;
     v.y = from.y + (target.y - from.y) * e;
@@ -362,8 +406,13 @@ function createEl(it) {
 
 function placeEl(el, it) {
   el.style.transform = `translate(${it.x}px, ${it.y}px)`;
-  el.style.width = `${it.w}px`;
-  el.style.height = it.type === 'text' ? '' : `${it.h}px`;
+  if (it.type === 'text') {
+    el.style.width = it.wrap ? `${it.w}px` : 'max-content';
+    el.style.height = '';
+  } else {
+    el.style.width = `${it.w}px`;
+    el.style.height = `${it.h}px`;
+  }
 }
 
 function setSrc(media, url) {
@@ -415,12 +464,11 @@ function updateEl(el, it, index) {
       if (!editing && b.textContent !== it.text) b.textContent = it.text;
       b.style.fontSize = `${it.size}px`;
       b.style.lineHeight = '1.25';
-      b.style.fontFamily = FONTS[it.font] || FONTS.sans;
+      b.style.fontFamily = fontCss(it.font);
       b.style.fontWeight = it.bold ? '700' : '400';
       b.style.textAlign = it.align || 'left';
       b.style.setProperty('--c', colorCss(it.color));
-      const h = el.offsetHeight;
-      if (h && Math.abs(h - it.h) > 0.5) it.h = round(h);
+      fitText(el, it);
       break;
     }
     case 'note': {
@@ -461,6 +509,17 @@ function updateEl(el, it, index) {
       break;
     }
   }
+}
+
+/** A caixa do texto acompanha o conteúdo: altura sempre; largura no modo automático. */
+function fitText(el, it) {
+  if (!el.isConnected) return;
+  const r = el.getBoundingClientRect();
+  const z = vp().zoom;
+  const w = r.width / z;
+  const h = r.height / z;
+  if (!it.wrap && w && Math.abs(w - it.w) > 0.25) it.w = round(w, 10);
+  if (h && Math.abs(h - it.h) > 0.25) it.h = round(h, 10);
 }
 
 /** Cartões (link/áudio/arquivo) têm layout fixo em 8pt e são escalados. */
@@ -692,14 +751,22 @@ function renderSelection() {
       const b = itemBounds(single);
       const a = toScreen(b.x, b.y);
       const c = toScreen(b.x + b.w, b.y + b.h);
-      for (const [h, x, y] of [['nw', a.x, a.y], ['ne', c.x, a.y], ['sw', a.x, c.y], ['se', c.x, c.y]]) {
+      const hs = [['nw', a.x, a.y], ['ne', c.x, a.y], ['sw', a.x, c.y], ['se', c.x, c.y]];
+      if (single.type === 'text') hs.push(['w', a.x, (a.y + c.y) / 2], ['e', c.x, (a.y + c.y) / 2]);
+      for (const [h, x, y] of hs) {
         html += `<div class="handle" data-handle="${h}" style="left:${x}px;top:${y}px"></div>`;
       }
     }
   }
   if (sel.length > 1) {
     const b = selectionBounds();
-    html += `<div class="sel-box group" style="left:${b.x - 4}px;top:${b.y - 4}px;width:${b.w + 8}px;height:${b.h + 8}px"></div>`;
+    const x1 = b.x - 4, y1 = b.y - 4, x2 = b.x + b.w + 4, y2 = b.y + b.h + 4;
+    html += `<div class="sel-box group" style="left:${x1}px;top:${y1}px;width:${x2 - x1}px;height:${y2 - y1}px"></div>`;
+    if (!sel.some((i) => i.locked)) {
+      for (const [h, x, y] of [['nw', x1, y1], ['ne', x2, y1], ['sw', x1, y2], ['se', x2, y2]]) {
+        html += `<div class="handle" data-handle="${h}" style="left:${x}px;top:${y}px"></div>`;
+      }
+    }
   }
   selLayer.innerHTML = html;
   positionContextBar();
@@ -734,7 +801,8 @@ function buildContextBar() {
   let h = '';
 
   if (same === 'text') {
-    h += `<button class="text-btn" data-act="font" title="Fonte" style="font-family:${FONTS[first.font] || FONTS.sans}">${FONT_LABEL[first.font] || 'Aa'}</button>`;
+    const mixed = sel.some((i) => (i.font || 'sans') !== (first.font || 'sans'));
+    h += `<button class="text-btn font-btn" data-act="font" title="Fonte" style="font-family:${esc(fontCss(mixed ? 'sans' : first.font))}">${esc(mixed ? 'Várias' : fontName(first.font))}</button>`;
     h += btn('size-down', 'minus', 'Menor');
     h += `<span class="value">${Math.round(first.size)}</span>`;
     h += btn('size-up', 'plus', 'Maior');
@@ -774,6 +842,9 @@ function buildContextBar() {
     if (h && !h.endsWith(sep)) h += sep;
   }
 
+  if (sel.length > 1) h += btn('align-menu', 'align-left', 'Alinhar e distribuir') + sep;
+  if (single && single.asset) h += btn('save-media', 'import', 'Salvar mídia…') + sep;
+
   const allLocked = sel.every((i) => i.locked);
   h += btn('front', 'square-top-up', 'Trazer para frente (Ctrl ])');
   h += btn('back', 'square-bottom-down', 'Enviar para trás (Ctrl [)');
@@ -812,7 +883,10 @@ function onContextAction(b) {
       openColorPopover(b, PALETTES[b.dataset.palette], first.color, (c) => setProp('color', c));
       break;
     }
-    case 'font': setProp('font', (it) => FONT_ORDER[(FONT_ORDER.indexOf(it.font || 'sans') + 1) % FONT_ORDER.length]); break;
+    case 'font':
+      if (!popoverEl.hidden && popoverEl._anchor === b) { hidePopover(); break; }
+      openFontPopover(b, first.font || 'sans');
+      break;
     case 'size-up':
     case 'size-down': {
       const f = act === 'size-up' ? 1.2 : 1 / 1.2;
@@ -839,6 +913,152 @@ function onContextAction(b) {
     case 'edit-link': editLink(first); break;
     case 'open-file': api.invoke('open_asset', { name: first.asset }).catch((e) => toast(String(e), { error: true })); break;
     case 'copy-hex': copyText(first.color).then(() => toast(`${first.color} copiado`)); break;
+    case 'align-menu':
+      if (!popoverEl.hidden && popoverEl._anchor === b) { hidePopover(); break; }
+      openAlignPopover(b);
+      break;
+    case 'save-media': saveMedia(sel); break;
+  }
+}
+
+/* --------------------------- seletor de fonte --------------------------- */
+let systemFonts = null;
+function loadSystemFonts() {
+  systemFonts ??= api.invoke('list_fonts').then((l) => l || []).catch(() => []);
+  return systemFonts;
+}
+
+async function openFontPopover(anchor, current) {
+  const row = (font, label) => `<button class="font-row${font === current ? ' on' : ''}" data-font="${esc(font)}" style="font-family:${esc(fontCss(font))}" title="${esc(label)}"><span>${esc(label)}</span>${font === current ? icon('tick-circle', { size: 16, filled: true }) : ''}</button>`;
+  const build = (fonts) => `
+    <input class="font-search" placeholder="Buscar fonte" spellcheck="false" autocomplete="off">
+    <div class="font-list">
+      <div class="font-group">Estilos</div>
+      ${FONT_PRESETS.map(([f, l]) => row(f, l)).join('')}
+      <div class="font-group">Instaladas${fonts ? ` · ${fonts.length}` : ''}</div>
+      ${fonts ? fonts.map((f) => row(f, f)).join('') : '<div class="font-empty">Carregando fontes…</div>'}
+      <div class="font-empty" data-none hidden>Nenhuma fonte encontrada</div>
+    </div>`;
+  const pick = (font) => {
+    S.textFont = font;
+    try { localStorage.setItem('moond-font', font); } catch { /* sem storage */ }
+    setProp('font', font);
+    hidePopover();
+  };
+  const wire = () => {
+    const input = popoverEl.querySelector('.font-search');
+    const rows = [...popoverEl.querySelectorAll('.font-row')];
+    const filter = () => {
+      const q = input.value.trim().toLowerCase();
+      let shown = 0;
+      for (const r of rows) {
+        const hit = !q || r.title.toLowerCase().includes(q) || r.dataset.font.toLowerCase().includes(q);
+        r.hidden = !hit;
+        shown += hit;
+      }
+      popoverEl.querySelectorAll('.font-group').forEach((g) => (g.hidden = !!q));
+      popoverEl.querySelector('[data-none]').hidden = shown > 0 || !systemFonts;
+    };
+    input.oninput = filter;
+    input.onkeydown = (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); hidePopover(); }
+      if (e.key === 'Enter') { e.preventDefault(); const r = rows.find((x) => !x.hidden); if (r) pick(r.dataset.font); }
+    };
+    input.focus({ preventScroll: true });
+    popoverEl.querySelector('.font-row.on')?.scrollIntoView({ block: 'center' });
+  };
+  openPopover(anchor, build(null), (e) => {
+    const r = e.target.closest('[data-font]');
+    if (r) pick(r.dataset.font);
+  }, 'font-pop');
+  wire();
+  const fonts = await loadSystemFonts();
+  if (popoverEl.hidden || popoverEl._anchor !== anchor) return;
+  const q = popoverEl.querySelector('.font-search').value;
+  const list = popoverEl.querySelector('.font-list');
+  const keep = list.scrollTop;
+  popoverEl.innerHTML = build(fonts);
+  popoverEl.querySelector('.font-search').value = q;
+  wire();
+  if (q) popoverEl.querySelector('.font-search').oninput();
+  else if (keep) popoverEl.querySelector('.font-list').scrollTop = keep;
+}
+
+/* --------------------------- alinhar / distribuir --------------------------- */
+const ALIGN_OPTS = [
+  ['left', 'align-left', 'Alinhar à esquerda', 'Alt A'],
+  ['hcenter', 'align-h-center', 'Centralizar na horizontal', 'Alt H'],
+  ['right', 'align-right', 'Alinhar à direita', 'Alt D'],
+  ['dist-h', 'align-h-spacing', 'Distribuir na horizontal', 'Alt ⇧ H'],
+  ['top', 'align-top', 'Alinhar ao topo', 'Alt W'],
+  ['vcenter', 'align-v-center', 'Centralizar na vertical', 'Alt V'],
+  ['bottom', 'align-bottom', 'Alinhar embaixo', 'Alt S'],
+  ['dist-v', 'align-v-spacing', 'Distribuir na vertical', 'Alt ⇧ V'],
+];
+
+function openAlignPopover(anchor) {
+  const n = selectedItems().filter((i) => !i.locked).length;
+  openPopover(anchor, ALIGN_OPTS.map(([m, ic, title, key]) => {
+    const off = m.startsWith('dist') ? n < 3 : n < 2;
+    return `<button class="icon-btn" data-align="${m}" title="${title} (${key})"${off ? ' disabled' : ''}>${icon(ic)}</button>`;
+  }).join(''), (e) => {
+    const b = e.target.closest('[data-align]');
+    if (b && !b.disabled) alignSelection(b.dataset.align);
+  }, 'align-pop');
+}
+
+function alignSelection(mode) {
+  const sel = selectedItems();
+  const movable = sel.filter((i) => !i.locked);
+  if (sel.length < 2 || !movable.length) return;
+  const B = boundsOf(sel);
+  const move = (it, dx, dy) => { it.x = round(it.x + dx); it.y = round(it.y + dy); };
+
+  if (mode === 'dist-h' || mode === 'dist-v') {
+    if (movable.length < 3) return;
+    const hz = mode === 'dist-h';
+    const list = movable.map((it) => ({ it, b: itemBounds(it) }))
+      .sort((p, q) => (hz ? p.b.x + p.b.w / 2 - (q.b.x + q.b.w / 2) : p.b.y + p.b.h / 2 - (q.b.y + q.b.h / 2)));
+    const first = list[0].b;
+    const last = list[list.length - 1].b;
+    const start = hz ? first.x : first.y;
+    const end = hz ? last.x + last.w : last.y + last.h;
+    const used = list.reduce((acc, p) => acc + (hz ? p.b.w : p.b.h), 0);
+    const gap = (end - start - used) / (list.length - 1);
+    let cur = start;
+    for (const { it, b } of list) {
+      if (hz) move(it, cur - b.x, 0); else move(it, 0, cur - b.y);
+      cur += (hz ? b.w : b.h) + gap;
+    }
+  } else {
+    for (const it of movable) {
+      const b = itemBounds(it);
+      switch (mode) {
+        case 'left': move(it, B.x - b.x, 0); break;
+        case 'hcenter': move(it, B.x + B.w / 2 - (b.x + b.w / 2), 0); break;
+        case 'right': move(it, B.x + B.w - (b.x + b.w), 0); break;
+        case 'top': move(it, 0, B.y - b.y); break;
+        case 'vcenter': move(it, 0, B.y + B.h / 2 - (b.y + b.h / 2)); break;
+        case 'bottom': move(it, 0, B.y + B.h - (b.y + b.h)); break;
+      }
+    }
+  }
+  render();
+  commit();
+  positionContextBar();
+}
+
+/* --------------------------- salvar mídia --------------------------- */
+async function saveMedia(list) {
+  const seen = new Set();
+  const media = list.filter((it) => it.asset && !seen.has(it.asset) && seen.add(it.asset))
+    .map((it) => ({ name: it.asset, fileName: it.name || it.asset }));
+  if (!media.length) return;
+  try {
+    const dest = await api.invoke('export_assets', { items: media });
+    if (dest) toast(media.length === 1 ? 'Mídia salva' : `${media.length} mídias salvas`);
+  } catch (e) {
+    toast(String(e), { error: true });
   }
 }
 
@@ -906,8 +1126,13 @@ function createText(p, text = '') {
   const s = k();
   const it = addItem({
     id: uid(), type: 'text', x: round(p.x), y: round(p.y - 16 * s), w: round(320 * s), h: round(32 * s),
-    text, size: round(24 * s), color: 'ink', font: 'sans', bold: false, align: 'left',
+    text, size: round(24 * s), color: 'ink', font: S.textFont || 'sans', bold: false, align: 'left',
   });
+  if (text && it.w > 560 * s) {
+    it.wrap = true;
+    it.w = round(560 * s);
+    render();
+  }
   setSelection([it.id]);
   if (text) commit();
   else startEditing(it.id, true);
@@ -1129,7 +1354,7 @@ function startEditing(id, selectAll = false) {
   sel.removeAllRanges();
   sel.addRange(range);
   body.oninput = () => {
-    if (it.type === 'text') { it.h = round(el.offsetHeight); renderSelection(); }
+    if (it.type === 'text') { fitText(el, it); renderSelection(); }
   };
   body.onblur = () => stopEditing();
   body.onkeydown = (e) => {
@@ -1265,10 +1490,22 @@ function onDown(e) {
   canvas.setPointerCapture(e.pointerId);
 
   if (handle) {
-    const target = selectedItems()[0];
+    const sel = selectedItems();
+    const target = sel[0];
     if (!target) return;
     const h = handle.dataset.handle;
-    if (h === 'p0' || h === 'p1') drag = { mode: 'arrow-end', it: target, idx: +h[1] };
+    if (sel.length > 1) {
+      const b = boundsOf(sel);
+      const anchor = { x: h.includes('w') ? b.x + b.w : b.x, y: h.includes('n') ? b.y + b.h : b.y };
+      const orig = sel.map((i) => ({ it: i, x: i.x, y: i.y, w: i.w, h: i.h, size: i.size, pts: i.type === 'arrow' ? arrowAbs(i) : null }));
+      drag = { mode: 'group-resize', start: p, anchor, orig, min: MIN_SIZE / Math.max(1, Math.min(...sel.map((i) => Math.max(i.w, i.h)))) };
+    } else if (target.type === 'text' && (h === 'e' || h === 'w') && e.detail === 2) {
+      // duplo clique na alça lateral: volta à largura automática
+      target.wrap = false;
+      render();
+      commit();
+      return;
+    } else if (h === 'p0' || h === 'p1') drag = { mode: 'arrow-end', it: target, idx: +h[1] };
     else drag = { mode: 'resize', it: target, handle: h, o: { x: target.x, y: target.y, w: target.w, h: target.h, size: target.size } };
     ctxBar.classList.add('ghost');
     return;
@@ -1348,6 +1585,7 @@ function onMove(e) {
     }
 
     case 'resize': resizeTo(p, e.shiftKey); break;
+    case 'group-resize': groupResizeTo(p); break;
 
     case 'arrow-end': {
       const pts = arrowAbs(drag.it);
@@ -1441,7 +1679,11 @@ function resizeTo(p, shift) {
   const ay = north ? o.y + o.h : o.y;
   let w = Math.max(MIN_SIZE, west ? ax - p.x : p.x - ax);
   let h = Math.max(MIN_SIZE, north ? ay - p.y : p.y - ay);
-  if (it.type === 'text') {
+  if (it.type === 'text' && (handle === 'e' || handle === 'w')) {
+    // alça lateral: largura fixa, o texto quebra linha
+    it.wrap = true;
+    it.w = round(Math.max(it.size, west ? ax - p.x : p.x - ax));
+  } else if (it.type === 'text') {
     const s = w / o.w;
     it.size = clamp(round(o.size * s, 10), 4, 1200);
     it.w = round(o.w * (it.size / o.size));
@@ -1462,6 +1704,30 @@ function resizeTo(p, shift) {
   renderSelection();
 }
 
+/** Seleção múltipla: escala tudo proporcionalmente a partir do canto oposto. */
+function groupResizeTo(p) {
+  const { start, anchor: a, orig } = drag;
+  const ratio = (v, v0, c) => (Math.abs(v0 - c) < 1e-6 ? 0 : (v - c) / (v0 - c));
+  const s = Math.max(drag.min, ratio(p.x, start.x, a.x), ratio(p.y, start.y, a.y));
+  const tx = (x) => a.x + (x - a.x) * s;
+  const ty = (y) => a.y + (y - a.y) * s;
+  for (const o of orig) {
+    const it = o.it;
+    if (o.pts) {
+      setArrow(it, [tx(o.pts[0][0]), ty(o.pts[0][1])], [tx(o.pts[1][0]), ty(o.pts[1][1])]);
+    } else {
+      it.x = round(tx(o.x));
+      it.y = round(ty(o.y));
+      it.w = round(Math.max(1, o.w * s));
+      it.h = round(Math.max(1, o.h * s));
+      if (it.type === 'text') it.size = clamp(round(o.size * s, 10), 4, 1200);
+    }
+    const el = els.get(it.id);
+    updateEl(el, it);
+  }
+  renderSelection();
+}
+
 function onUp() {
   if (!drag) return;
   const d = drag;
@@ -1474,6 +1740,7 @@ function onUp() {
       positionContextBar();
       break;
     case 'resize':
+    case 'group-resize':
     case 'arrow-end':
       commit();
       buildContextBar();
@@ -1803,6 +2070,7 @@ function mainMenu(anchor) {
     'sep',
     { label: 'Adicionar mídia…', icon: 'gallery-add', shortcut: 'I', action: addMedia },
     { label: 'Ajustar à tela', icon: 'maximize', shortcut: 'Ctrl 1', action: () => fitToContent() },
+    { label: 'Voltar à origem (0,0)', icon: 'gps', shortcut: 'Ctrl 0', action: goToOrigin },
     { label: 'Atalhos de teclado', icon: 'keyboard', shortcut: '?', action: showShortcuts },
   ]);
 }
@@ -1812,11 +2080,14 @@ function itemMenu() {
   const locked = sel.every((i) => i.locked);
   const single = sel.length === 1 ? sel[0] : null;
   const playing = single && isPlayable(single) ? isPlaying(single) : null;
+  const mediaCount = new Set(sel.filter((i) => i.asset).map((i) => i.asset)).size;
   return [
     ...(playing !== null ? [{ label: playing ? 'Pausar' : 'Reproduzir', icon: playing ? 'pause' : 'play', shortcut: '2× clique', action: () => togglePlay(single) }] : []),
     ...(single && (single.type === 'text' || single.type === 'note') ? [{ label: 'Editar texto', icon: 'pen', shortcut: 'Enter', action: () => startEditing(single.id) }] : []),
     ...(single?.type === 'link' ? [{ label: 'Abrir link', icon: 'export', action: () => api.invoke('open_url', { url: single.url }) }] : []),
     ...(single?.asset ? [{ label: 'Abrir no app padrão', icon: 'maximize', action: () => api.invoke('open_asset', { name: single.asset }) }] : []),
+    ...(mediaCount ? [{ label: mediaCount > 1 ? `Salvar ${mediaCount} mídias…` : 'Salvar mídia como…', icon: 'import', action: () => saveMedia(sel) }] : []),
+    ...(sel.length > 1 ? [{ label: 'Alinhar e distribuir…', icon: 'align-left', action: () => { const b = ctxBar.querySelector('[data-act="align-menu"]'); if (b) openAlignPopover(b); } }] : []),
     { label: 'Duplicar', icon: 'copy', shortcut: 'Ctrl D', action: () => duplicateSelection() },
     { label: 'Trazer para frente', icon: 'square-top-up', shortcut: 'Ctrl ]', action: bringToFront },
     { label: 'Enviar para trás', icon: 'square-bottom-down', shortcut: 'Ctrl [', action: sendToBack },
@@ -1834,17 +2105,23 @@ function canvasMenu(p) {
     'sep',
     { label: 'Selecionar tudo', icon: 'cursor', shortcut: 'Ctrl A', action: () => setSelection(items().map((i) => i.id)) },
     { label: 'Ajustar à tela', icon: 'maximize', shortcut: 'Ctrl 1', action: () => fitToContent() },
+    { label: 'Voltar à origem (0,0)', icon: 'gps', shortcut: 'Ctrl 0', action: goToOrigin },
   ];
 }
 
 function openColorPopover(anchor, palette, current, onPick) {
-  popoverEl._anchor = anchor;
-  popoverEl.innerHTML = palette.map((c) => `<button class="swatch-btn ${c === current ? 'selected' : ''}" style="--c:${colorCss(c)}" data-c="${c}" title="${c === 'ink' ? 'Automática' : c}"></button>`).join('');
-  popoverEl.hidden = false;
-  popoverEl.onclick = (e) => {
+  const html = palette.map((c) => `<button class="swatch-btn ${c === current ? 'selected' : ''}" style="--c:${colorCss(c)}" data-c="${c}" title="${c === 'ink' ? 'Automática' : c}"></button>`).join('');
+  openPopover(anchor, html, (e) => {
     const b = e.target.closest('[data-c]');
     if (b) { onPick(b.dataset.c); hidePopover(); }
-  };
+  });
+}
+function openPopover(anchor, html, onClick, cls = '') {
+  popoverEl._anchor = anchor;
+  popoverEl.className = `popover panel ${cls}`.trim();
+  popoverEl.innerHTML = html;
+  popoverEl.hidden = false;
+  popoverEl.onclick = onClick;
   const r = anchor.getBoundingClientRect();
   const w = popoverEl.offsetWidth;
   const h = popoverEl.offsetHeight;
@@ -1901,7 +2178,11 @@ function showShortcuts() {
     ['Adicionar mídia', k2('I')], ['Link', k2('L')], ['Colar print / imagem', k2('Ctrl', 'V')],
     ['Duplicar', k2('Ctrl', 'D')], ['Desfazer / refazer', `${k2('Ctrl', 'Z')} ${k2('Ctrl', '⇧', 'Z')}`],
     ['Salvar / salvar como', `${k2('Ctrl', 'S')} ${k2('Ctrl', '⇧', 'S')}`], ['Abrir / novo', `${k2('Ctrl', 'O')} ${k2('Ctrl', 'N')}`],
-    ['Zoom', `${k2('Ctrl', '+')} ${k2('Ctrl', '−')} ${k2('Ctrl', '0')}`], ['Ajustar à tela', k2('Ctrl', '1')],
+    ['Zoom', `${k2('Ctrl', '+')} ${k2('Ctrl', '−')}`], ['Ajustar à tela', k2('Ctrl', '1')],
+    ['Voltar à origem (0,0)', `${k2('Ctrl', '0')} ${k2('Home')}`],
+    ['Alinhar ← ↔ →', `${k2('Alt', 'A')} ${k2('Alt', 'H')} ${k2('Alt', 'D')}`],
+    ['Alinhar ↑ ↕ ↓', `${k2('Alt', 'W')} ${k2('Alt', 'V')} ${k2('Alt', 'S')}`],
+    ['Distribuir', `${k2('Alt', '⇧', 'H')} ${k2('Alt', '⇧', 'V')}`],
     ['Duplicar arrastando', `${k2('Alt')} + arrastar`], ['Manter / soltar proporção', `${k2('⇧')} + redimensionar`],
   ];
   modal({
@@ -1931,6 +2212,7 @@ function setTheme(t) {
 function initTheme() {
   let t = null;
   try { t = localStorage.getItem('moond-theme'); } catch { /* sem storage */ }
+  try { S.textFont = localStorage.getItem('moond-font') || null; } catch { /* sem storage */ }
   setTheme(t || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
 }
 
@@ -1951,6 +2233,7 @@ function runCmd(cmd, el) {
     case 'zoom-out': zoomStep(-1); break;
     case 'zoom-reset': zoomTo(1); break;
     case 'zoom-fit': fitToContent(); break;
+    case 'zoom-origin': goToOrigin(); break;
   }
 }
 
@@ -1979,7 +2262,7 @@ function onKeyDown(e) {
       case 'n': newBoard(); break;
       case 'd': duplicateSelection(); break;
       case 'a': setTool('select'); setSelection(items().map((i) => i.id)); break;
-      case '0': zoomTo(1); break;
+      case '0': goToOrigin(); break;
       case '1': fitToContent(); break;
       case '=': case '+': zoomStep(1); break;
       case '-': zoomStep(-1); break;
@@ -1990,8 +2273,16 @@ function onKeyDown(e) {
     e.preventDefault();
     return;
   }
-  if (e.altKey) return;
+  if (e.altKey) {
+    const ALT_ALIGN = { a: 'left', h: e.shiftKey ? 'dist-h' : 'hcenter', d: 'right', w: 'top', v: e.shiftKey ? 'dist-v' : 'vcenter', s: 'bottom' };
+    const m = ALT_ALIGN[key];
+    if (m && S.selection.size > 1) { e.preventDefault(); alignSelection(m); }
+    return;
+  }
   switch (e.key) {
+    case 'Home':
+      goToOrigin();
+      break;
     case 'Delete':
     case 'Backspace':
       deleteSelection();
@@ -2063,7 +2354,7 @@ function bindEvents() {
   // Fecha menus ao clicar fora
   document.addEventListener('pointerdown', (e) => {
     if (!menuEl.hidden && !menuEl.contains(e.target) && !e.target.closest('[data-cmd="menu"]')) hideMenu();
-    if (!popoverEl.hidden && !popoverEl.contains(e.target) && !e.target.closest('[data-act="color"]')) hidePopover();
+    if (!popoverEl.hidden && !popoverEl.contains(e.target) && !e.target.closest('[data-act="color"], [data-act="align-menu"], [data-act="font"]')) hidePopover();
   }, true);
 
   menuEl.addEventListener('click', (e) => {
@@ -2193,6 +2484,7 @@ async function init() {
   S.board.viewport = { x: canvasRect.width / 2, y: canvasRect.height / 2, zoom: 1 };
   bindEvents();
   initWindowChrome();
+  setTimeout(loadSystemFonts, 1200); // pré-carrega a lista de fontes
   try {
     const s = await api.invoke('get_session');
     setAssets(s?.assetsDir);

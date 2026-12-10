@@ -9,7 +9,7 @@ Prints, fotos, GIFs, vídeos, notas e desenhos — tudo num só lugar, e tudo ju
 
 [![Release](https://img.shields.io/github/v/release/Kievy/MOONdboard?style=flat-square&color=007AFF&label=vers%C3%A3o)](https://github.com/Kievy/MOONdboard/releases/latest) [![Downloads](https://img.shields.io/github/downloads/Kievy/MOONdboard/total?style=flat-square&color=34C759&label=downloads)](https://github.com/Kievy/MOONdboard/releases) ![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-1D1D1F?style=flat-square&logo=windows11&logoColor=white) ![Rust](https://img.shields.io/badge/Rust-Tauri%202-1D1D1F?style=flat-square&logo=rust&logoColor=white)
 
-<a href="https://github.com/Kievy/MOONdboard/releases/latest/download/MOONdboard_0.1.0_x64-setup.exe"><img src="https://img.shields.io/badge/Baixar%20instalador-.exe-007AFF?style=for-the-badge&logo=windows11&logoColor=white" alt="Baixar instalador"></a> &nbsp; <a href="https://github.com/Kievy/MOONdboard/releases/latest/download/MOONdboard_0.1.0_x64-portable.exe"><img src="https://img.shields.io/badge/Vers%C3%A3o%20port%C3%A1til-.exe-1D1D1F?style=for-the-badge&logo=windows11&logoColor=white" alt="Baixar versão portátil"></a>
+<a href="https://github.com/Kievy/MOONdboard/releases/latest/download/MOONdboard_0.1.1_x64-setup.exe"><img src="https://img.shields.io/badge/Baixar%20instalador-.exe-007AFF?style=for-the-badge&logo=windows11&logoColor=white" alt="Baixar instalador"></a> &nbsp; <a href="https://github.com/Kievy/MOONdboard/releases/latest/download/MOONdboard_0.1.1_x64-portable.exe"><img src="https://img.shields.io/badge/Vers%C3%A3o%20port%C3%A1til-.exe-1D1D1F?style=for-the-badge&logo=windows11&logoColor=white" alt="Baixar versão portátil"></a>
 
 <br><br>
 
@@ -36,7 +36,7 @@ Arraste do Explorer, **cole um print** (`Win`+`Shift`+`S` → `Ctrl`+`V`) ou use
 <td width="50%" valign="top">
 
 ### ✏️ Escreva e desenhe
-Textos com três fontes, notas adesivas, caneta e marca-texto, borracha, formas, setas e **amostras de cor com HEX** — como num caderno de referências.
+Textos com **qualquer fonte instalada** (com busca), notas adesivas, caneta e marca-texto, borracha, formas, setas e **amostras de cor com HEX** — como num caderno de referências.
 
 </td>
 </tr>
@@ -44,7 +44,7 @@ Textos com três fontes, notas adesivas, caneta e marca-texto, borracha, formas,
 <td valign="top">
 
 ### 🧭 Canvas infinito
-Zoom suave, pan com `Espaço` ou trackpad, seleção múltipla, redimensionar, camadas, bloquear, duplicar com `Alt`+arrastar e **desfazer/refazer**.
+Zoom suave, pan com `Espaço` ou trackpad, seleção múltipla (redimensionar, **alinhar e distribuir**), camadas, bloquear, duplicar com `Alt`+arrastar e **desfazer/refazer**. Perdeu-se? `Ctrl`+`0` volta à origem.
 
 </td>
 <td valign="top">
@@ -90,12 +90,16 @@ Autosave em segundo plano. Se o app fechar sem salvar, ele oferece **recuperar**
 | Mover tela | `H` ou `Espaço` | | Salvar / salvar como | `Ctrl S` · `Ctrl Shift S` |
 | Texto | `T` | | Abrir / novo quadro | `Ctrl O` · `Ctrl N` |
 | Nota | `N` | | Duplicar / excluir | `Ctrl D` · `Del` |
-| Desenhar | `P` | | Zoom / 100% / ajustar | `Ctrl ±` · `Ctrl 0` · `Ctrl 1` |
-| Borracha | `E` | | Trazer à frente / para trás | `Ctrl ]` · `Ctrl [` |
-| Forma | `R` | | Mover 1px / 8px | setas · `Shift` + setas |
-| Seta | `A` | | Editar texto | `Enter` ou duplo clique |
-| Amostra de cor | `C` | | Proporção livre | `Shift` + redimensionar |
-| Link / mídia | `L` · `I` | | Todos os atalhos | `?` |
+| Desenhar | `P` | | Zoom / ajustar à tela | `Ctrl ±` · `Ctrl 1` |
+| Borracha | `E` | | Voltar à origem (0,0) | `Ctrl 0` · `Home` |
+| Forma | `R` | | Trazer à frente / para trás | `Ctrl ]` · `Ctrl [` |
+| Seta | `A` | | Alinhar ← ↔ → | `Alt A` · `Alt H` · `Alt D` |
+| Amostra de cor | `C` | | Alinhar ↑ ↕ ↓ | `Alt W` · `Alt V` · `Alt S` |
+| Link / mídia | `L` · `I` | | Distribuir | `Alt Shift H` · `Alt Shift V` |
+|  |  | | Mover 1px / 8px | setas · `Shift` + setas |
+|  |  | | Editar texto | `Enter` ou duplo clique |
+|  |  | | Proporção livre | `Shift` + redimensionar |
+|  |  | | Todos os atalhos | `?` |
 
 </details>
 

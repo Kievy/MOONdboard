@@ -3,7 +3,7 @@
 
 mod storage;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -164,6 +164,103 @@ async fn pick_media(app: tauri::AppHandle, state: State<'_, AppState>) -> Result
         .collect())
 }
 
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ExportAsset {
+    /// Nome do arquivo na sessão (`assets/<name>`).
+    name: String,
+    /// Nome sugerido para o arquivo salvo (nome original da mídia).
+    file_name: String,
+}
+
+/// Troca caracteres proibidos no Windows por `-`.
+fn clean_file_name(s: &str) -> String {
+    s.chars()
+        .map(|c| if r#"\/:*?"<>|"#.contains(c) || c.is_control() { '-' } else { c })
+        .collect::<String>()
+        .trim()
+        .trim_matches('.')
+        .to_string()
+}
+
+/// Nome final: o original, garantindo a extensão real da mídia.
+fn export_name(item: &ExportAsset) -> String {
+    let ext = Path::new(&item.name).extension().and_then(|e| e.to_str()).unwrap_or("");
+    let mut base = clean_file_name(&item.file_name);
+    if base.is_empty() {
+        base = item.name.clone();
+    }
+    let has_ext = Path::new(&base)
+        .extension()
+        .and_then(|e| e.to_str())
+        .is_some_and(|e| e.eq_ignore_ascii_case(ext));
+    if !ext.is_empty() && !has_ext {
+        base = format!("{base}.{ext}");
+    }
+    base
+}
+
+/// `foto.png`, `foto (2).png`, `foto (3).png`…
+fn unique_path(dir: &Path, file: &str) -> PathBuf {
+    let first = dir.join(file);
+    if !first.exists() {
+        return first;
+    }
+    let p = Path::new(file);
+    let stem = p.file_stem().and_then(|s| s.to_str()).unwrap_or(file);
+    let ext = p.extension().and_then(|e| e.to_str()).map(|e| format!(".{e}")).unwrap_or_default();
+    (2..)
+        .map(|n| dir.join(format!("{stem} ({n}){ext}")))
+        .find(|c| !c.exists())
+        .unwrap()
+}
+
+/// Copia mídias do quadro para fora: uma → "Salvar como"; várias → escolher pasta.
+/// Devolve o destino, ou `None` se o usuário cancelar.
+#[tauri::command]
+async fn export_assets(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+    items: Vec<ExportAsset>,
+) -> Result<Option<String>> {
+    if items.is_empty() || items.iter().any(|i| !storage::is_safe_name(&i.name)) {
+        return Err("Mídia inválida".into());
+    }
+    let dir = storage::assets_dir(&state.session());
+    let copy = |src: &Path, dest: &Path| {
+        fs::copy(src, dest).map(|_| ()).map_err(|e| format!("Não foi possível salvar: {e}"))
+    };
+
+    if let [item] = items.as_slice() {
+        let src = dir.join(&item.name);
+        let file = export_name(item);
+        let ext = Path::new(&file).extension().and_then(|e| e.to_str()).unwrap_or("").to_string();
+        let mut dialog = app.dialog().file().set_title("Salvar mídia").set_file_name(&file);
+        if !ext.is_empty() {
+            dialog = dialog.add_filter(ext.to_uppercase(), &[ext.as_str()]);
+        }
+        let Some(dest) = dialog.blocking_save_file().and_then(|f| f.into_path().ok()) else {
+            return Ok(None);
+        };
+        copy(&src, &dest)?;
+        return Ok(Some(dest.to_string_lossy().into_owned()));
+    }
+
+    let Some(folder) = app
+        .dialog()
+        .file()
+        .set_title("Salvar mídias na pasta")
+        .blocking_pick_folder()
+        .and_then(|f| f.into_path().ok())
+    else {
+        return Ok(None);
+    };
+    for item in &items {
+        copy(&dir.join(&item.name), &unique_path(&folder, &export_name(item)))?;
+    }
+    Ok(Some(folder.to_string_lossy().into_owned()))
+}
+
 // ───────────────────────── quadros ─────────────────────────
 
 #[tauri::command]
@@ -235,6 +332,24 @@ fn take_launch_file(state: State<'_, AppState>) -> Option<String> {
         .map(|p| p.to_string_lossy().into_owned())
 }
 
+// ───────────────────────── fontes ─────────────────────────
+
+/// Famílias de fontes instaladas no sistema, em ordem alfabética.
+#[tauri::command]
+async fn list_fonts() -> Vec<String> {
+    let mut db = fontdb::Database::new();
+    db.load_system_fonts();
+    let mut names: Vec<String> = db
+        .faces()
+        .filter_map(|f| f.families.first().map(|(name, _)| name.trim().to_string()))
+        // `@Fonte` são variantes verticais (CJK); nomes com `.` costumam ser internos.
+        .filter(|n| !n.is_empty() && !n.starts_with('@') && !n.starts_with('.'))
+        .collect();
+    names.sort_by_key(|n| n.to_lowercase());
+    names.dedup_by(|a, b| a.eq_ignore_ascii_case(b));
+    names
+}
+
 // ───────────────────────── abrir externos ─────────────────────────
 
 #[tauri::command]
@@ -301,6 +416,8 @@ fn main() {
             take_launch_file,
             open_url,
             open_asset,
+            export_assets,
+            list_fonts,
         ])
         .build(tauri::generate_context!())
         .expect("erro ao iniciar o MOONdboard")
