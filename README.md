@@ -1,90 +1,175 @@
-# 🌙 MOONdboard
+<div align="center">
 
-Moodboard **local** e infinito, escrito em **Rust** ([Tauri 2](https://tauri.app)) com interface leve em HTML/CSS/JS.
-Jogue prints, fotos, GIFs, vídeos, áudios e arquivos. Escreva, desenhe e organize. Na hora de salvar, **tudo vai junto** num único arquivo `.moond`.
+<img src="icons/icon.png" width="112" alt="Ícone do MOONdboard">
 
-## Recursos
+# MOONdboard
 
-| | |
-|---|---|
-| **Mídia** | Imagens (PNG, JPG, WebP, SVG, AVIF), **GIFs animados**, **vídeos** (MP4, WebM, MOV*), áudio (MP3, WAV, OGG, M4A…) e qualquer arquivo (cartão que abre no app padrão) |
-| **Entrada** | Arrastar e soltar do Explorer · **colar prints** (`Win+Shift+S` → `Ctrl+V`) · botão *Adicionar mídia* · colar links e textos |
-| **Criar** | Texto (3 fontes, tamanho, negrito, alinhamento, cor) · notas adesivas · desenho livre com caneta e marca-texto · borracha · formas · setas · links · amostras de cor com HEX |
-| **Reproduzir** | GIFs, vídeos e áudios com play/pause pelo botão direito, pela barra de contexto ou com duplo clique (o GIF pausa no frame exato) |
-| **Organizar** | Canvas infinito · pan (Espaço / botão do meio / trackpad) · zoom (Ctrl+roda, pinça) · seleção múltipla · redimensionar · duplicar (Alt+arrastar) · camadas · bloquear |
-| **Arquivo** | Salvar / Salvar como / Abrir · recentes · **autosave e recuperação** se o app fechar sem salvar · desfazer/refazer (100 passos) |
-| **Visual** | Estilo Apple, tema claro/escuro, grade de 8pt, ícones [Reicon](https://reicon.dev) · janela sem barra do sistema, com fechar/minimizar/maximizar integrados (arraste pela barra superior, duplo clique maximiza) |
+**Seu moodboard infinito, local e offline.**<br>
+Prints, fotos, GIFs, vídeos, notas e desenhos — tudo num só lugar, e tudo junto num só arquivo.
 
-\* MOV com codec H.264 funciona; HEVC depende dos codecs do Windows.
+[![Release](https://img.shields.io/github/v/release/Kievy/MOONdboard?style=flat-square&color=007AFF&label=vers%C3%A3o)](https://github.com/Kievy/MOONdboard/releases/latest) [![Downloads](https://img.shields.io/github/downloads/Kievy/MOONdboard/total?style=flat-square&color=34C759&label=downloads)](https://github.com/Kievy/MOONdboard/releases) ![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-1D1D1F?style=flat-square&logo=windows11&logoColor=white) ![Rust](https://img.shields.io/badge/Rust-Tauri%202-1D1D1F?style=flat-square&logo=rust&logoColor=white)
 
-## Formato `.moond`
+<a href="https://github.com/Kievy/MOONdboard/releases/latest/download/MOONdboard_0.1.0_x64-setup.exe"><img src="https://img.shields.io/badge/Baixar%20instalador-.exe-007AFF?style=for-the-badge&logo=windows11&logoColor=white" alt="Baixar instalador"></a> &nbsp; <a href="https://github.com/Kievy/MOONdboard/releases/latest/download/MOONdboard_0.1.0_x64-portable.exe"><img src="https://img.shields.io/badge/Vers%C3%A3o%20port%C3%A1til-.exe-1D1D1F?style=for-the-badge&logo=windows11&logoColor=white" alt="Baixar versão portátil"></a>
 
-É um ZIP comum:
+<br><br>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-dark.png">
+  <img src="docs/screenshot-light.png" alt="MOONdboard com um moodboard aberto" width="900">
+</picture>
+
+</div>
+
+<br>
+
+## ✨ O que dá para fazer
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+### 🖼️ Jogue tudo no quadro
+Imagens, **GIFs animados**, **vídeos**, áudios e qualquer outro arquivo.
+Arraste do Explorer, **cole um print** (`Win`+`Shift`+`S` → `Ctrl`+`V`) ou use *Adicionar mídia*. Links e textos colados viram cartões.
+
+</td>
+<td width="50%" valign="top">
+
+### ✏️ Escreva e desenhe
+Textos com três fontes, notas adesivas, caneta e marca-texto, borracha, formas, setas e **amostras de cor com HEX** — como num caderno de referências.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+### 🧭 Canvas infinito
+Zoom suave, pan com `Espaço` ou trackpad, seleção múltipla, redimensionar, camadas, bloquear, duplicar com `Alt`+arrastar e **desfazer/refazer**.
+
+</td>
+<td valign="top">
+
+### 📦 Salva levando tudo
+Cada quadro vira **um único arquivo `.moond`** com todas as mídias dentro. Mande para alguém, guarde no pendrive, abra em outro PC — nada se perde.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+### ⏯️ Mídia viva
+GIFs e vídeos rodam no quadro e podem ser pausados pelo **botão direito**, pela barra de contexto ou com duplo clique — o GIF para no frame exato.
+
+</td>
+<td valign="top">
+
+### 🛟 Sem perder trabalho
+Autosave em segundo plano. Se o app fechar sem salvar, ele oferece **recuperar** tudo na próxima vez que abrir.
+
+</td>
+</tr>
+</table>
+
+## 🚀 Começando
+
+1. **Baixe** o [instalador](https://github.com/Kievy/MOONdboard/releases/latest) e abra o MOONdboard.
+2. **Arraste** fotos e vídeos para a janela, ou cole um print com `Ctrl`+`V`.
+3. **Organize**, anote e desenhe. Clique duas vezes no vazio para escrever.
+4. **Salve** com `Ctrl`+`S` — pronto, seu `.moond` leva tudo junto.
+
+> [!NOTE]
+> Os executáveis ainda não são assinados digitalmente. Se o Windows SmartScreen avisar na primeira vez, clique em **Mais informações → Executar assim mesmo**.
+
+<details>
+<summary><b>⌨️ Atalhos de teclado</b></summary>
+<br>
+
+| Ferramenta | Tecla | | Ação | Atalho |
+|---|:---:|---|---|---|
+| Selecionar | `V` | | Desfazer / refazer | `Ctrl Z` · `Ctrl Shift Z` |
+| Mover tela | `H` ou `Espaço` | | Salvar / salvar como | `Ctrl S` · `Ctrl Shift S` |
+| Texto | `T` | | Abrir / novo quadro | `Ctrl O` · `Ctrl N` |
+| Nota | `N` | | Duplicar / excluir | `Ctrl D` · `Del` |
+| Desenhar | `P` | | Zoom / 100% / ajustar | `Ctrl ±` · `Ctrl 0` · `Ctrl 1` |
+| Borracha | `E` | | Trazer à frente / para trás | `Ctrl ]` · `Ctrl [` |
+| Forma | `R` | | Mover 1px / 8px | setas · `Shift` + setas |
+| Seta | `A` | | Editar texto | `Enter` ou duplo clique |
+| Amostra de cor | `C` | | Proporção livre | `Shift` + redimensionar |
+| Link / mídia | `L` · `I` | | Todos os atalhos | `?` |
+
+</details>
+
+## 📦 O formato `.moond`
+
+Um `.moond` é um ZIP comum — dá até para abrir com qualquer descompactador:
 
 ```
 meu-quadro.moond
-├── manifest.json     { app, format, savedAt }
-├── board.json        título, viewport e todos os itens
-└── assets/           cópias de todas as mídias usadas no quadro
+├── manifest.json     app, versão do formato e data
+├── board.json        título, posição da câmera e todos os itens
+└── assets/           cópia de cada mídia usada no quadro
 ```
 
-Só os arquivos realmente usados no quadro são empacotados. Ao abrir, o conteúdo é extraído para uma sessão em
-`%LOCALAPPDATA%\dev.moondboard.app\sessions\` (limpa automaticamente).
+Só entram as mídias que estão de fato no quadro. Ao abrir, o conteúdo é extraído para uma pasta de sessão em `%LOCALAPPDATA%\dev.moondboard.app\sessions\`, limpa automaticamente.
 
-## Rodar
+## 🎨 Design
 
-Pré-requisitos (Windows): [Rust](https://rustup.rs) + **Visual Studio Build Tools** com a carga *Desenvolvimento para desktop com C++*. O WebView2 já vem no Windows 11.
+Interface no espírito do macOS — painéis de vidro, cantos suaves, tema claro e escuro e controles de janela integrados — construída sobre a **regra de 8**: todo espaçamento, tamanho e raio é múltiplo de 8, com `4` como meio-passo.
+
+| Token | Valores |
+|---|---|
+| Espaçamento | `8` `16` `24` `32` `40` `48` `56` `64` |
+| Controles | botões `40×40` · ícones `24` · painéis `48` (40 + 4 + 4) |
+| Raios | `8` `16` `24` · interno concêntrico `12` (16 − 4) |
+| Line-height | `16` `24` `32` `40` |
+| Itens do quadro | nota `192` · texto `320` · cartões `320×96` · amostra `128×160` · mídia até `480` |
+
+Ícones da [Reicon](https://reicon.dev) (MIT), embutidos no app para funcionar 100% offline.
+
+## 🛠️ Compilando do código
+
+**Requisitos (Windows):** [Rust](https://rustup.rs) e o Visual Studio Build Tools com a carga *Desenvolvimento para desktop com C++*. O WebView2 já vem no Windows 11.
 
 ```powershell
-cargo run              # modo dev
-cargo build --release  # gera target\release\moondboard.exe
-cargo test             # testes do empacotamento .moond
+git clone https://github.com/Kievy/MOONdboard.git
+cd MOONdboard
+
+cargo run                # abre o app em modo dev
+cargo test               # testes do empacotamento .moond
+cargo build --release    # gera target\release\moondboard.exe
 ```
 
-Instalador (opcional, cria `.msi`/`.exe` e associa a extensão `.moond`):
+Para gerar o instalador (`.exe` NSIS, com associação de arquivos `.moond`):
 
 ```powershell
 cargo install tauri-cli --version "^2"
-cargo tauri build
+cargo tauri build --bundles nsis
 ```
 
-## Atalhos
-
-| Ação | Tecla |
-|---|---|
-| Selecionar / Mover tela | `V` / `H` ou segurar `Espaço` |
-| Texto · Nota · Desenhar · Borracha | `T` · `N` · `P` · `E` |
-| Forma · Seta · Cor · Link · Mídia | `R` · `A` · `C` · `L` · `I` |
-| Editar texto selecionado | `Enter` ou duplo clique |
-| Duplicar · Excluir | `Ctrl D` · `Del` |
-| Desfazer · Refazer | `Ctrl Z` · `Ctrl Shift Z` |
-| Salvar · Salvar como · Abrir · Novo | `Ctrl S` · `Ctrl Shift S` · `Ctrl O` · `Ctrl N` |
-| Zoom · 100% · Ajustar | `Ctrl +/−` · `Ctrl 0` · `Ctrl 1` |
-| Mover 1px / 8px | setas / `Shift` + setas |
-| Todos os atalhos | `?` |
-
-## Design: regra de 8
-
-Todo espaçamento, tamanho e raio é múltiplo de **8** (com `4` como meio-passo para ajustes finos), definidos como tokens em
-[`ui/styles.css`](ui/styles.css):
-
-- Espaços `8 · 16 · 24 · 32 · 40 · 48 · 56 · 64`
-- Botões `40×40` com ícones `24` · painéis `48` de altura (40 + 4 + 4)
-- Raios `8 · 16 · 24` (interno concêntrico 12 = 16 − 4)
-- Line-heights `16 · 24 · 32 · 40`
-- Tamanhos padrão dos itens também: nota `192`, texto `320`, cartões `320×96`, amostra `128×160`, mídia até `480`
-
-## Estrutura
+<details>
+<summary><b>🗂️ Estrutura do projeto</b></summary>
+<br>
 
 ```
-src/main.rs        comandos Tauri (sessão, importação, diálogos, salvar/abrir)
-src/storage.rs     sessões, empacotamento .moond (zip), recentes, autosave
-ui/index.html      layout
-ui/styles.css      tokens de design + componentes
-ui/js/app.js       canvas, ferramentas, seleção, histórico, clipboard
-ui/js/api.js       ponte com o Rust (com mock para abrir no navegador)
-ui/js/icons.js     subconjunto dos ícones Reicon (MIT) embutido para uso offline
-tools/make_icon.py gera icons/icon.png e icon.ico
+src/
+├── main.rs          comandos Tauri: sessão, importação, diálogos, salvar/abrir
+└── storage.rs       sessões, empacotamento .moond (zip), recentes, autosave
+ui/
+├── index.html       layout
+├── styles.css       tokens de design e componentes
+└── js/
+    ├── app.js       canvas, ferramentas, seleção, histórico, clipboard, GIFs
+    ├── api.js       ponte com o Rust (com mock para abrir no navegador)
+    └── icons.js     subconjunto dos ícones Reicon
+tools/make_icon.py   gera icons/icon.png e icons/icon.ico
 ```
 
-Ícones: [Reicon](https://reicon.dev) — MIT.
+O backend em Rust cuida de tudo que toca o disco; a interface é HTML/CSS/JS puro, sem framework e sem etapa de build.
+
+</details>
+
+<br>
+
+<div align="center">
+<sub>Feito com 🌙 em Rust · ícones <a href="https://reicon.dev">Reicon</a></sub>
+</div>
